@@ -42,6 +42,12 @@ public class Utils {
 		return matcher.find();
 	}
 
+	/**
+	 * @deprecated This method disables TLS verification for the whole JVM by changing the global
+	 *     {@link HttpsURLConnection} defaults. Configure the trust-all {@link javax.net.ssl.SSLSocketFactory}
+	 *     and {@link javax.net.ssl.HostnameVerifier} on the specific connection instead.
+	 */
+	@Deprecated
 	public static void disableHttpsVerification() {
 		X509TrustManager tm =
 				new X509TrustManager() {
