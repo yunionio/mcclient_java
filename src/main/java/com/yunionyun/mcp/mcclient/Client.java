@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.util.regex.Pattern;
+import javax.net.ssl.HttpsURLConnection;
 
 /**
  * Hello world!
@@ -50,13 +51,13 @@ public class Client {
 		}
 		URL requrl = new URL(joinUrl(endpoint, url));
 
-		if (requrl.getProtocol().equals("https") && this.inSecure) {
-			Utils.disableHttpsVerification();
-		}
-		if ("https".equalsIgnoreCase(requrl.getProtocol())) {
-			LocalSslUtils.ignoreSsl();
-		}
 		HttpURLConnection req = (HttpURLConnection) requrl.openConnection();
+		if (this.inSecure && req instanceof HttpsURLConnection) {
+			// Scope the TLS opt-out to this connection; never change the JVM-wide defaults.
+			HttpsURLConnection httpsReq = (HttpsURLConnection) req;
+			httpsReq.setSSLSocketFactory(LocalSslUtils.getTrustAllSSLSocketFactory());
+			httpsReq.setHostnameVerifier(LocalSslUtils.getTrustAllHostnameVerifier());
+		}
 		// req.setRequestMethod(method);
 		Utils.setHttpRequestMethod(req, method);
 		req.setRequestProperty("User-Agent", USER_AGENT);

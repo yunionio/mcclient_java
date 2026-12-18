@@ -9,27 +9,41 @@ public class LocalSslUtils {
 	public LocalSslUtils() {
 	}
 
-	private static void trustAllHttpsCertificates()
+	/**
+	 * Returns a socket factory that trusts every certificate. The returned factory only affects the
+	 * connection it is applied to and does not modify the JVM-wide defaults.
+	 */
+	public static SSLSocketFactory getTrustAllSSLSocketFactory()
 			throws NoSuchAlgorithmException, KeyManagementException {
-		TrustManager[] trustAllCerts = new TrustManager[1];
-		TrustManager tm = new miTM();
-		trustAllCerts[0] = tm;
-		SSLContext sc = SSLContext.getInstance("SSL");
+		TrustManager[] trustAllCerts = new TrustManager[]{new miTM()};
+		SSLContext sc = SSLContext.getInstance("TLS");
 		sc.init(null, trustAllCerts, null);
-		HttpsURLConnection.setDefaultSSLSocketFactory(sc.getSocketFactory());
+		return sc.getSocketFactory();
 	}
 
+	/**
+	 * Returns a hostname verifier that accepts every host. The returned verifier only affects the
+	 * connection it is applied to and does not modify the JVM-wide defaults.
+	 */
+	public static HostnameVerifier getTrustAllHostnameVerifier() {
+		return new HostnameVerifier() {
+			public boolean verify(String urlHostName, SSLSession session) {
+				System.out.println(
+						"Warning: URL Host: " + urlHostName + " vs. " + session.getPeerHost());
+				return true;
+			}
+		};
+	}
+
+	/**
+	 * @deprecated This method disables TLS verification for the whole JVM by changing the global
+	 *     {@link HttpsURLConnection} defaults. Use {@link #getTrustAllSSLSocketFactory()} and
+	 *     {@link #getTrustAllHostnameVerifier()} on the specific connection instead.
+	 */
+	@Deprecated
 	public static void ignoreSsl() throws KeyManagementException, NoSuchAlgorithmException {
-		HostnameVerifier hv =
-				new HostnameVerifier() {
-					public boolean verify(String urlHostName, SSLSession session) {
-						System.out.println(
-								"Warning: URL Host: " + urlHostName + " vs. " + session.getPeerHost());
-						return true;
-					}
-				};
-		trustAllHttpsCertificates();
-		HttpsURLConnection.setDefaultHostnameVerifier(hv);
+		HttpsURLConnection.setDefaultSSLSocketFactory(getTrustAllSSLSocketFactory());
+		HttpsURLConnection.setDefaultHostnameVerifier(getTrustAllHostnameVerifier());
 	}
 
 	static class miTM implements TrustManager, javax.net.ssl.X509TrustManager {
